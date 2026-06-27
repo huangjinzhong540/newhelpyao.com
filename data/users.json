@@ -1,0 +1,170 @@
+{
+  "admin": {
+    "username": "admin",
+    "password": "admin",
+    "name": "黄进忠（管理员）",
+    "role": "管理员 · 全部数据/全部字段",
+    "can_upload": true,
+    "can_admin": true,
+    "fields": [
+      "gmv",
+      "revenue",
+      "gross_profit",
+      "margin_rate",
+      "sales_qty",
+      "asp",
+      "customers",
+      "sku"
+    ],
+    "scope": {
+      "dept": null,
+      "buyer": null,
+      "province": null
+    },
+    "can_view_margin": true
+  },
+  "jiabei001": {
+    "username": "jiabei001",
+    "password": "123456",
+    "name": "贾贝",
+    "role": "集采二部-三组",
+    "can_upload": false,
+    "can_admin": false,
+    "fields": [
+      "gmv",
+      "revenue",
+      "gross_profit",
+      "margin_rate",
+      "sales_qty",
+      "asp",
+      "customers",
+      "sku"
+    ],
+    "scope": {
+      "dept": null,
+      "buyer": null,
+      "province": null
+    },
+    "can_view_margin": true
+  },
+  "chengen001": {
+    "username": "chengen001",
+    "password": "123456",
+    "name": "程恩",
+    "role": "集采二部-二组",
+    "can_upload": false,
+    "can_admin": false,
+    "fields": [
+      "gmv",
+      "revenue",
+      "gross_profit",
+      "margin_rate",
+      "sales_qty",
+      "asp",
+      "customers",
+      "sku"
+    ],
+    "scope": {
+      "dept": null,
+      "buyer": null,
+      "province": null
+    },
+    "can_view_margin": true
+  },
+  "chenjing001": {
+    "username": "chenjing001",
+    "password": "123456",
+    "name": "陈静",
+    "role": "集采二部-一组",
+    "can_upload": false,
+    "can_admin": false,
+    "fields": [
+      "gmv",
+      "revenue",
+      "gross_profit",
+      "margin_rate",
+      "sales_qty",
+      "asp",
+      "customers",
+      "sku"
+    ],
+    "scope": {
+      "dept": null,
+      "buyer": null,
+      "province": null
+    },
+    "can_view_margin": true
+  },
+  "lujinchun001": {
+    "username": "lujinchun001",
+    "password": "123456",
+    "name": "卢金春",
+    "role": "集采二部-二部地采",
+    "can_upload": false,
+    "can_admin": false,
+    "fields": [
+      "gmv",
+      "revenue",
+      "gross_profit",
+      "margin_rate",
+      "sales_qty",
+      "asp",
+      "customers",
+      "sku"
+    ],
+    "scope": {
+      "dept": null,
+      "buyer": null,
+      "province": null
+    },
+    "can_view_margin": true
+  },
+  "liyanfang001": {
+    "username": "liyanfang001",
+    "password": "123456",
+    "name": "李艳芳",
+    "role": "集采二部-数据支持",
+    "can_upload": false,
+    "can_admin": false,
+    "fields": [
+      "gmv",
+      "revenue",
+      "gross_profit",
+      "margin_rate",
+      "sales_qty",
+      "asp",
+      "customers",
+      "sku"
+    ],
+    "scope": {
+      "dept": null,
+      "buyer": null,
+      "province": null
+    },
+    "can_view_margin": true
+  },
+  "humeng001": {
+    "username": "humeng001",
+    "password": "123456",
+    "name": "胡猛",
+    "role": "集采二部-营销小组",
+    "can_upload": false,
+    "can_admin": false,
+    "fields": [
+      "gmv",
+      "revenue",
+      "gross_profit",
+      "margin_rate",
+      "sales_qty",
+      "asp",
+      "customers",
+      "sku"
+    ],
+    "scope": {
+      "dept": null,
+      "buyer": null,
+      "province": null
+    },
+    "can_view_margin": true
+  }
+}

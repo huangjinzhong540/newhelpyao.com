@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>供给侧管理看板 · 登录</title>
+<link rel="stylesheet" href="/static/style.css?v=20260607b">
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-card">
+    <h1>供给侧管理看板</h1>
+    <div class="sub">Supply-side Management Dashboard · 企业内部数据决策平台</div>
+    <div class="field">
+      <label>用户名</label>
+      <input id="username" placeholder="请输入用户名" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>密码</label>
+      <input id="password" type="password" placeholder="请输入密码">
+    </div>
+    <button class="btn" onclick="doLogin()">登 录</button>
+    <div class="err" id="err"></div>
+    <div class="demo-list">
+      <h3>演示账号（点击自动填入，便于汇报时切换权限）</h3>
+      <div id="demo"></div>
+    </div>
+  </div>
+</div>
+<script>
+const ACCOUNTS=[
+ {u:"admin",p:"admin",nm:"黄锦中（管理员）",rl:"全部数据 / 全部字段 / 可上传"},
+ {u:"south_mgr",p:"123456",nm:"集采二部经理",rl:"仅集采二部数据 · 可见毛利"},
+ {u:"buyer_chen",p:"123456",nm:"贾贝（采购员）",rl:"仅本人业务"},
+ {u:"east_analyst",p:"123456",nm:"二部地采分析岗",rl:"二部地采数据 · 隐藏毛利字段"},
+ {u:"gd_lead",p:"123456",nm:"广东区域负责人",rl:"仅广东省数据"},
+];
+const demo=document.getElementById("demo");
+ACCOUNTS.forEach(a=>{
+  const d=document.createElement("div");d.className="demo-item";
+  d.innerHTML=`<div><div class="nm">${a.nm}</div><div class="rl">${a.rl}</div></div><div class="rl">${a.u}</div>`;
+  d.onclick=()=>{username.value=a.u;password.value=a.p;};
+  demo.appendChild(d);
+});
+async function doLogin(){
+  const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({username:username.value,password:password.value})});
+  if(r.ok){location.href="/";}
+  else{const j=await r.json();err.textContent=j.error||"登录失败";}
+}
+password.addEventListener("keydown",e=>{if(e.key==="Enter")doLogin();});
+</script>
+</body>
+</html>

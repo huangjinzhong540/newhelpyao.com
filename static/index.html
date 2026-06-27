@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>供给侧管理看板</title>
+<link rel="stylesheet" href="/static/style.css?v=20260616zl">
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">供给侧管理看板<span class="dot"> ●</span></div>
+  <div class="spacer"></div>
+  <div class="user">
+    <span id="scopeBadge" class="badge"></span>
+    <span id="marginBadge" class="badge"></span>
+    <span>当前身份：</span>
+    <select class="id-switch" id="idSwitch" title="切换演示身份"></select>
+    <button class="icon-btn" id="uploadBtn" onclick="openUpload()">⬆ 上传数据</button>
+    <button class="icon-btn" onclick="logout()">退出</button>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="side">
+    <div class="grp">业务模块</div>
+    <div class="nav-item active" data-tab="overview"><span class="ic">📊</span>数据总览KPI</div>
+    <div class="nav-item" data-tab="analysis" data-dim="product"><span class="ic">📦</span>产品名称分析</div>
+    <div class="nav-item" data-tab="analysis" data-dim="manufacturer"><span class="ic">🏭</span>生产厂商分析</div>
+    <div class="nav-item" data-tab="analysis" data-dim="supplier"><span class="ic">🤝</span>供应商分析</div>
+    <div class="nav-item" data-tab="analysis" data-dim="province"><span class="ic">🗺️</span>收货省份分析</div>
+    <div class="nav-item" data-tab="price"><span class="ic">💰</span>价格监控看板</div>
+    <div class="nav-item" data-tab="pnl"><span class="ic">📑</span>PNL财务分析</div>
+    <div class="nav-item" data-tab="inventory"><span class="ic">🗄️</span>库存风险分析</div>
+
+    <div class="side-bottom">
+      <div class="grp">🤖 AI 分析诊断</div>
+      <div class="ai-box" id="aiBox">
+        <div class="ai-presets" id="aiPresets"></div>
+        <textarea id="aiInput" class="ai-input" rows="10" placeholder="基于当前筛选提问，例如：本月毛利为何下滑？哪些品种价格异常？"></textarea>
+        <button class="ai-btn" id="aiRun">开始分析</button>
+        <div class="ai-hint" id="aiHint">将基于你当前的筛选条件进行分析</div>
+      </div>
+      <button class="admin-btn" id="adminBtn">⚙ 管理员</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="filterbar">
+      <div class="filters" id="filters"></div>
+      <div class="filter-actions">
+        <button class="btn-sm primary" id="btnQuery">查询</button>
+        <button class="btn-sm" id="btnReset">重置</button>
+      </div>
+    </div>
+    <div id="lockNote" class="lock-note hidden">🔒 当前身份无“毛利额 / 毛利率”查看权限，相关指标已按权限隐藏。</div>
+
+    <!-- 总览 -->
+    <section id="tab-overview">
+      <div class="page-head"><div><h2>总览 KPI <span class="desc">（部门汇总 · 月度趋势 · 收货省份分布 · GM TOP · 价格监控）</span></h2></div></div>
+      <div id="ovSummary" class="summary3"></div>
+      <div class="grid two" style="margin-top:16px">
+        <div class="panel"><h3><span class="bar"></span>月度趋势（GMV 柱 / GM% 线）</h3><div id="ovTrend" class="chart-box"></div></div>
+        <div class="panel"><h3><span class="bar"></span>月度趋势（销量 柱 / ASP 线）</h3><div id="ovTrend2" class="chart-box"></div></div>
+      </div>
+      <div class="grid two" style="margin-top:16px">
+        <div class="panel" style="display:flex;flex-direction:column"><h3><span class="bar"></span>收货省份分布（GMV占比 TOP10）</h3>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;flex:1">
+            <div id="ovProvPie" class="chart-box" style="flex:1;min-width:200px"></div>
+            <div id="ovProvBar" class="chart-box" style="flex:1.7;min-width:300px"></div>
+          </div>
+        </div>
+        <div class="panel"><h3><span class="bar"></span>GM TOP15（产品）</h3><div id="ovGold" class="tbl-wrap"></div></div>
+      </div>
+      <div class="panel" style="margin-top:16px"><h3><span class="bar"></span>价格监控看板</h3>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:6px">
+          <div class="desc" id="ovPmNote" style="font-size:11.5px"></div>
+          <div id="ovPmCounts" class="pm-counts" style="margin:0"></div>
+        </div>
+        <div id="ovPrice" class="tbl-wrap pm-wrap"></div></div>
+    </section>
+
+    <!-- 维度分析（产品 / 厂商 / 供应商 / 省份 通用） -->
+    <section id="tab-analysis" class="hidden">
+      <div class="page-head"><div><h2 id="anTitle"></h2><div class="desc" id="anDesc"></div></div></div>
+      <div class="grid two">
+        <div class="panel"><h3><span class="bar"></span><span id="anGmvTitle">GMV 排名 TOP</span></h3><div id="anGmv" class="chart-box"></div></div>
+        <div class="panel"><h3><span class="bar"></span><span id="anPriceTitle">平均单价 TOP</span></h3><div id="anPrice" class="chart-box"></div></div>
+      </div>
+      <div class="panel" style="margin-top:16px"><h3><span class="bar"></span>明细排名</h3><div id="anTable" class="tbl-wrap"></div></div>
+    </section>
+
+    <!-- 价格监控看板 -->
+    <section id="tab-price" class="hidden">
+      <div class="page-head"><div><h2>总览数据KPI <span class="desc">（关键指标 · 价格趋势 · 分层销售趋势 · 价格预警）</span></h2></div></div>
+      <div class="kpis" id="prKpis"></div>
+      <div class="panel" style="margin-top:16px"><h3><span class="bar"></span>价格 / 销量趋势（整体 · 近20周）<span class="desc" style="font-weight:400">　价格(左轴·线) / 销量(右轴·柱) · 仅按所选产品口径</span></h3><div id="prTrendOverall" class="chart-box"></div></div>
+      <div class="grid two" style="margin-top:16px">
+        <div class="panel"><h3><span class="bar"></span>价格 / 销量趋势（集采二部 · 近10周）</h3><div id="prTrendJicai" class="chart-box"></div></div>
+        <div class="panel"><h3><span class="bar"></span>价格 / 销量趋势（二部地采 · 近10周）</h3><div id="prTrendDicai" class="chart-box"></div></div>
+      </div>
+      <div class="grid two" style="margin-top:16px">
+        <div class="panel"><h3><span class="bar"></span>分层销售趋势（GMV 柱 / GM% 线）</h3><div id="prTierGmv" class="chart-box"></div></div>
+        <div class="panel"><h3><span class="bar"></span>分层销售趋势（销量 柱 / ASP 线）</h3><div id="prTierQty" class="chart-box"></div></div>
+      </div>
+      <div class="panel" style="margin-top:16px"><h3><span class="bar"></span>价格监控看板</h3>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:6px">
+          <div class="desc" id="prPmNote" style="font-size:11.5px"></div>
+          <div id="prPmCounts" class="pm-counts" style="margin:0"></div>
+        </div>
+        <div id="prPrice" class="tbl-wrap pm-wrap"></div>
+      </div>
+    </section>
+
+    <!-- PNL 财务分析：ASP区间 × 采购维度 -->
+    <section id="tab-pnl" class="hidden">
+      <div class="page-head"><div><h2>ASP区间 × 采购维度 <span class="desc">（GMV / GM / GM% 分析报表）</span></h2></div></div>
+      <div class="pnl-tabs">
+        <span class="pnl-tab active" data-d="1">维度一：采购 × ASP阶段</span>
+        <span class="pnl-tab" data-d="2">维度二：ASP区间 × 采购员</span>
+      </div>
+      <div id="pnlD1">
+        <div class="pnl-ctrl">
+          <span class="lbl">供给部门：</span><div id="pnlDept" class="pnl-combo"></div>
+          <span class="lbl" style="margin-left:14px">采购员：</span><div id="pnlBuyer" class="pnl-combo"></div>
+          <span class="lbl" style="margin-left:18px">ASP阶段：</span>
+          <span id="pnlBands" class="pnl-bands"></span>
+        </div>
+        <div class="kpis" id="pnlKpis"></div>
+        <div class="grid two" style="margin-top:16px">
+          <div class="panel"><h3><span class="bar"></span>各ASP区间 GMV 对比（GMV 柱 / GM 线）</h3><div id="pnlBar" class="chart-box"></div></div>
+          <div class="panel"><h3><span class="bar"></span>各ASP区间 GM% 趋势（销量 柱 / GM% 线）</h3><div id="pnlLine" class="chart-box"></div></div>
+        </div>
+        <div class="panel" style="margin-top:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px">
+            <h3 style="margin:0"><span class="bar"></span>各ASP区间 GMV / GM / GM% 明细</h3>
+            <span id="pnlLegend" class="pnl-leg"></span>
+          </div>
+          <div id="pnlTable" class="tbl-wrap"></div>
+        </div>
+      </div>
+      <div id="pnlD2" class="hidden">
+        <div class="panel"><h3><span class="bar"></span>ASP区间 × 采购员（GMV 万元 / GM%）</h3><div id="pnlMatrix" class="tbl-wrap"></div></div>
+      </div>
+    </section>
+
+    <!-- 库存风险分析（独立数据） -->
+    <section id="tab-inventory" class="hidden">
+      <div class="page-head"><div><h2>库存风险分析 <span class="desc">（独立库存数据 · 近效期 / 呆滞库龄 / 坏品）</span></h2></div></div>
+      <div class="inv-bar">
+        <div class="inv-f"><label>仓库</label><select id="invWhse"><option value="">全部</option></select></div>
+        <div class="inv-f"><label>供给部门</label><select id="invDept"><option value="">全部</option></select></div>
+        <div class="inv-f"><label>供应商</label><select id="invSupplier"><option value="">全部</option></select></div>
+        <button class="btn-sm primary" id="invQuery">查询</button>
+        <button class="btn-sm" id="invReset">重置</button>
+        <span style="flex:1"></span>
+        <button class="btn-sm" id="invUploadBtn">⬆ 上传库存</button>
+        <button class="btn-sm primary" id="invAiBtn">🤖 AI 风险诊断</button>
+      </div>
+      <div class="kpis" id="invKpis" style="margin-top:16px"></div>
+      <div class="grid two" style="margin-top:16px">
+        <div class="panel"><h3><span class="bar"></span>效期分档（库存金额）</h3><div id="invBands" class="chart-box"></div></div>
+        <div class="panel"><h3><span class="bar"></span>各仓库库存与风险</h3><div id="invByWhse" class="tbl-wrap"></div></div>
+      </div>
+      <div class="panel" style="margin-top:16px"><h3><span class="bar"></span>近效期 / 过期 预警明细（按距效期天数升序）</h3><div id="invNear" class="tbl-wrap"></div></div>
+      <div class="panel" style="margin-top:16px"><h3><span class="bar"></span>周转风险明细（呆滞 / 超储 / 库存不足 · 关联近三月平均销量）</h3>
+        <div class="desc" id="invTurnNote" style="margin-bottom:6px"></div><div id="invTurn" class="tbl-wrap"></div></div>
+      <div class="panel" style="margin-top:16px"><h3><span class="bar"></span>缺货清单（近三月有销售、当前无库存）</h3>
+        <div class="desc" style="margin-bottom:6px;font-size:11.5px">缺货判定依赖库存表为“完整库存快照”；若上传的是部分库存，此处会偏多。</div>
+        <div id="invStockout" class="tbl-wrap"></div></div>
+      <div class="panel" style="margin-top:16px"><h3><span class="bar"></span>长库龄明细（按入库天数降序）</h3><div id="invAging" class="tbl-wrap"></div></div>
+      <div class="grid two" style="margin-top:16px">
+        <div class="panel"><h3><span class="bar"></span>供应商风险 TOP</h3><div id="invBySupplier" class="tbl-wrap"></div></div>
+        <div class="panel"><h3><span class="bar"></span>品类风险 TOP（二级分类）</h3><div id="invByCat" class="tbl-wrap"></div></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 右侧筛选栏 -->
+  <div class="rightbar" id="rightbar">
+    <div class="rb-sec">
+      <div class="rb-title">筛选日期</div>
+      <div class="rb-date"><label>起</label><input type="date" id="dateFrom"></div>
+      <div class="rb-date"><label>止</label><input type="date" id="dateTo"></div>
+      <div class="rb-actions"><button class="btn-sm primary" id="sideQuery">查询</button><button class="btn-sm" id="sideReset">重置</button></div>
+    </div>
+    <div class="rb-sec"><div class="rb-title">战区</div><div id="rbZones" class="rb-checks"></div></div>
+    <div class="rb-sec"><div class="rb-title">省区</div><div id="rbProv" class="rb-checks scroll"></div></div>
+    <div class="rb-sec"><div class="rb-title">客户属性</div><div id="rbCust" class="rb-checks"></div></div>
+    <div class="rb-sec"><div class="rb-title">客户细分类型</div><div id="rbSub" class="rb-checks"></div></div>
+  </div>
+</div>
+
+<!-- 管理员弹窗 -->
+<div class="modal-mask hidden" id="adminModal">
+  <div class="modal ai-modal">
+    <h3>管理员 · 用户与权限</h3>
+    <p style="font-size:12.5px">行=用户（可直接填写/新增/删除），列=各字段权限（含密码、数据范围、各指标列、是否可上传/可管理）。改完点「确认保存」生效并锁定；「重置」放弃修改。数据范围留空=全部，多个用逗号分隔。</p>
+    <div class="upmsg" id="adminMsg"></div>
+    <div id="adminTable" style="overflow:auto;max-height:60vh"></div>
+    <div class="row">
+      <button class="btn ghost" onclick="adminAddUser()">+ 新增用户</button>
+      <button class="btn ghost" onclick="loadAdmin()">重置</button>
+      <button class="btn" onclick="saveAdmin()">确认保存</button>
+      <button class="btn ghost" onclick="closeAdmin()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 库存上传弹窗 -->
+<div class="modal-mask hidden" id="invUploadModal">
+  <div class="modal">
+    <h3>上传库存数据（Excel）</h3>
+    <p>独立于供给侧数据，支持 .xlsx / .csv（大文件建议 CSV）。列名需与库存模板一致（仓库名称 / 批号 / 产品名称 / 过期时间 / 有效期天数 / 入库天数 / 库存合计 / 库存金额 / 供给部门 / 责任采购 / 分析主码 等）。</p>
+    <div class="up-mode">
+      <label><input type="radio" name="invUpMode" value="replace" checked> <span><b>覆盖</b>：先清空原库存再导入（库存通常按最新快照覆盖）</span></label>
+      <label><input type="radio" name="invUpMode" value="append"> <span><b>追加</b>：保留现有库存，累积导入</span></label>
+    </div>
+    <input type="file" id="invUpFile" accept=".xlsx,.csv" multiple>
+    <div class="upmsg" id="invUpMsg"></div>
+    <div class="imp-log" id="invUpHistory"></div>
+    <div class="row">
+      <button class="btn ghost" onclick="closeInvUpload()">取消</button>
+      <button class="btn" onclick="doInvUpload()">确认上传</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI 分析结果弹窗 -->
+<div class="modal-mask hidden" id="aiModal">
+  <div class="modal ai-modal">
+    <h3>🤖 AI 业务分析诊断</h3>
+    <div class="ai-q" id="aiModalQ"></div>
+    <div class="ai-scope" id="aiModalScope"></div>
+    <div class="ai-answer" id="aiModalBody"></div>
+    <div class="row"><button class="btn" onclick="closeAiModal()">关闭</button></div>
+  </div>
+</div>
+
+<!-- 上传弹窗 -->
+<div class="modal-mask hidden" id="uploadModal">
+  <div class="modal">
+    <h3>上传数据（Excel）</h3>
+    <p>上传符合 24 列结构的 .xlsx 或 .csv 文件（列名需与模板完全一致，自动持久保存）。<b>可一次选多个文件</b>（覆盖模式下仅第1个清空、其余自动追加）。<b>大文件(百万行级)建议用 CSV</b>，解析快约10倍、更省内存。可选择追加或覆盖：</p>
+    <div class="up-mode">
+      <label><input type="radio" name="upMode" value="append" checked> <span><b>追加</b>：保留现有数据，累积导入</span></label>
+      <label><input type="radio" name="upMode" value="replace"> <span><b>覆盖</b>：先清空全部现有数据，再导入（不可恢复）</span></label>
+    </div>
+    <input type="file" id="upFile" accept=".xlsx,.csv" multiple>
+    <div class="upmsg" id="upMsg"></div>
+    <div class="imp-log" id="upHistory"></div>
+    <div class="row">
+      <button class="btn ghost" onclick="closeUpload()">取消</button>
+      <button class="btn" onclick="doUpload()">确认上传</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/charts.js?v=20260616zl"></script>
+<script src="/static/app.js?v=20260616zl"></script>
+</body>
+</html>
